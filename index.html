@@ -110,16 +110,18 @@ header{display:grid;justify-items:center;gap:10px}
 
 <div id="over" hidden><div class="card" role="dialog" aria-labelledby="ot">
  <h2 id="ot"></h2><div id="big"></div><p id="note"></p>
- <button class="go" id="again"></button><button class="sub" id="send">친구에게 도전장 보내기</button><button class="sub" id="home">처음 화면으로</button>
+ <button class="go" id="again"></button><button class="sub" id="send">친구에게 도전장 보내기</button><button class="sub" id="up" hidden>전체 순위에 올리기</button><button class="sub" id="home">처음 화면으로</button>
  <input id="link" readonly hidden aria-label="도전장 링크"><p id="sent" role="status"></p>
 </div></div>
 
 <div id="rank" hidden><div class="card" role="dialog" aria-labelledby="rt">
  <h2 id="rt">순위표</h2>
+ <div class="seg" id="scope" role="group" aria-label="순위표 종류" hidden><button id="sc-all">전체 친구들</button><button id="sc-my">이 기기</button></div>
  <div class="seg" id="tabs" role="group" aria-label="빠르기별 순위"></div>
  <ol id="list"></ol>
- <p>누가 놀 차례인가요?</p><div id="who" role="group" aria-label="이름 고르기"></div>
- <button class="sub" id="roll">새 이름 뽑기</button>
+ <p id="live" role="status" hidden></p>
+ <div id="mine"><p>누가 놀 차례인가요?</p><div id="who" role="group" aria-label="이름 고르기"></div>
+ <button class="sub" id="roll">새 이름 뽑기</button></div>
  <button class="go" id="rankX" style="margin-top:10px">닫기</button>
  <button class="sub" id="wipe">순위표 지우기</button>
 </div></div>
@@ -162,6 +164,11 @@ const ANI=['토끼','여우','판다','펭귄','공룡','수달','고래','다�
 const PAGE=location.hostname.endsWith('.github.io')?location.origin+location.pathname:'https://mhkim821002.github.io/games1/';
 const pick=n=>Math.floor(Math.random()*n), nm=p=>ADJ[p.a]+' '+ANI[p.n], same=(p,q)=>p.a===q.a&&p.n===q.n;
 const okName=p=>p&&ADJ[p.a]&&ANI[p.n];
+// 전체 순위표 저장소(Firebase Realtime Database) 주소. 비어 있으면 전체 순위 기능이 숨겨짐
+const DB='';
+const MAXUP=3000;
+if(!(Number.isInteger(save.tag)&&save.tag>=0&&save.tag<=9999)){save.tag=Math.floor(Math.random()*10000);keep()} // 같은 이름을 구별하는 무작위 번호
+const myKey=()=>`${save.me.a}-${save.me.n}-${save.tag}`;
 let duel=null;
 function record(p,m,s,far){ // 이름·빠르기마다 가장 높은 기록 하나
  if(!(s>0))return;
@@ -408,9 +415,9 @@ function showOver(){
  $('ot').textContent=D?(gap>0?'도전 성공!':gap?'아깝다! 다시 해 봐요':'똑같이 올라갔어요!'):S.rec&&S.n?'새 기록이에요!':S.why==='fall'?'우산 타고 살랑살랑':'쉬다가 잠들었어요';
  $('big').textContent=S.n+'칸';$('big').hidden=false;
  $('note').textContent=(D?`${nm(D)} 님 ${D.s}칸${gap>0?`보다 ${gap}칸 더 높아요`:gap?`까지 ${-gap}칸 남았어요`:'과 같아요'}\n`:'')+`이번에 도토리 ${S.got}개를 주웠어요\n`+(next?`새 친구 ${next.name} 등장! 처음 화면에서 골라요`:`내 최고 기록 ${myBest()}칸`)+(playMs>1200?'\n20분 넘게 놀았어요. 먼 곳을 보며 눈을 쉬어요':'');
- $('again').textContent='다시 오르기';$('again').onclick=play;$('send').hidden=!S.n;$('link').hidden=true;$('sent').textContent='';$('over').hidden=false;$('pad').hidden=true;
+ $('again').textContent='다시 오르기';$('again').onclick=play;$('send').hidden=!S.n;$('up').hidden=!DB||!S.n;$('up').disabled=false;asked=false;$('link').hidden=true;$('sent').textContent='';$('over').hidden=false;$('pad').hidden=true;
 }
-function pause(){if(S.on!=='play')return;S.on='pause';$('ot').textContent='잠깐 멈췄어요';$('big').hidden=true;$('send').hidden=$('link').hidden=true;$('sent').textContent='';$('note').textContent=`지금 ${S.n}칸이에요`;
+function pause(){if(S.on!=='play')return;S.on='pause';$('ot').textContent='잠깐 멈췄어요';$('big').hidden=true;$('send').hidden=$('up').hidden=$('link').hidden=true;$('sent').textContent='';$('note').textContent=`지금 ${S.n}칸이에요`;
  $('again').textContent='이어서 하기';$('again').onclick=()=>{S.on='play';$('over').hidden=true;document.activeElement?.blur()};$('over').hidden=false}
 
 async function send(){
@@ -421,23 +428,65 @@ async function send(){
  try{await navigator.clipboard.writeText(text+'\n'+url);$('sent').textContent='복사했어요. 친구에게 붙여 넣어 보내요'}
  catch{$('link').select();$('sent').textContent='위 주소를 길게 눌러 복사해요'}
 }
+let asked=false;
+async function upload(){
+ const run=S,n=Math.min(S.n,MAXUP),tell=t=>{if(S===run)$('sent').textContent=t};
+ if(!save.upOk&&!asked){asked=true;tell(`'${nm(save.me)} ${save.tag}번'과 칸 수가 모두에게 보여요. 어른과 함께 정하고, 올리려면 한 번 더 눌러요`);return}
+ save.upOk=1;keep();$('up').disabled=true;tell('올리는 중이에요');
+ try{
+  const q=await fetch(`${DB}/v1/${save.mode}/${myKey()}.json`,{method:'PUT',body:String(n)});
+  if(S!==run)return;
+  if(q.ok){$('up').hidden=true;tell('전체 순위에 올렸어요!');beep(988,.15)}
+  else if(q.status===401||q.status===403){$('up').hidden=true;tell('이미 올린 기록이 더 높거나 같아요')}
+  else throw 0;
+ }catch{tell('지금은 올릴 수 없어요. 조금 뒤에 다시 눌러요')}
+ if(S===run)$('up').disabled=false;
+}
+let es=null,scope='my',top20={},liveKey='';
+function unlisten(){es?.close();es=null;liveKey=''}
+function listen(){ // 전체 순위 화면을 보는 동안에만 연결
+ if(liveKey===tab&&es)return;
+ unlisten();liveKey=tab;top20={};$('live').textContent='불러오는 중이에요';
+ const me=es=new EventSource(`${DB}/v1/${tab}.json?orderBy=${encodeURIComponent('"$value"')}&limitToLast=20`);
+ const on=e=>{if(es!==me)return;let m;try{m=JSON.parse(e.data)}catch{return}if(!m)return;
+  const k=m.path.slice(1);
+  if(k){if(m.data===null)delete top20[k];else top20[k]=m.data}
+  else if(e.type==='put')top20=m.data&&typeof m.data==='object'?m.data:{};
+  else for(const q in m.data)if(m.data[q]===null)delete top20[q];else top20[q]=m.data[q];
+  $('live').textContent='실시간으로 바뀌고 있어요';worldList()};
+ me.addEventListener('put',on);me.addEventListener('patch',on);
+ const bad=()=>{if(es===me)$('live').textContent='연결이 안 돼요. 인터넷을 확인하고 다시 열어 보세요'};
+ me.onerror=bad;me.addEventListener('cancel',()=>{bad();me.close()});
+}
+function worldList(){
+ const l=Object.entries(top20).map(([k,v])=>{const m=/^(\d{1,2})-(\d{1,2})-(\d{1,4})$/.exec(k);return m&&{a:+m[1],n:+m[2],t:+m[3],s:v,k}}).filter(b=>b&&okName(b)&&Number.isInteger(b.s)).sort((x,y)=>y.s-x.s).slice(0,20);
+ $('list').innerHTML=l.map(b=>`<li class="${b.k===myKey()?'me':''}"><span>${1+l.filter(q=>q.s>b.s).length}</span><span>${nm(b)}<small>${b.t}번${b.k===myKey()?' (나)':''}</small></span><b>${b.s}칸</b></li>`).join('')||'<li class="none">아직 기록이 없어요. 첫 번째로 올려 보세요!</li>';
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)unlisten();else if(!$('rank').hidden)rank()});
+for(const k of['all','my'])$('sc-'+k).onclick=()=>{scope=k;wipeT=0;rank()};
 let tab,wipeT=0;
 function rank(){
  $('tabs').innerHTML=MODES.map(m=>`<button id="tab-${m.id}" aria-pressed="${m.id===tab}">${m.name}</button>`).join('');
  MODES.forEach(m=>$('tab-'+m.id).onclick=()=>{tab=m.id;rank()});
+ const all=!!DB&&scope==='all';
+ $('scope').hidden=!DB;$('sc-all').setAttribute('aria-pressed',all);$('sc-my').setAttribute('aria-pressed',!all);
+ $('mine').hidden=$('wipe').hidden=all;$('live').hidden=!all;
+ if(all){if(liveKey!==tab)$('list').innerHTML='';listen();return}
+ unlisten();
  const l=save.board.filter(b=>b.m===tab).slice(0,10);
  $('list').innerHTML=l.map(b=>`<li class="${!b.far&&same(b,save.me)?'me':''}"><span>${1+l.filter(q=>q.s>b.s).length}</span><span>${nm(b)}${b.far?'<small>도전장으로 받은 기록</small>':''}</span><b>${b.s}칸</b></li>`).join('')||'<li class="none">아직 기록이 없어요. 첫 번째가 되어 보세요!</li>';
  $('who').innerHTML=save.who.map((p,i)=>`<button id="who-${i}" aria-pressed="${same(p,save.me)}">${nm(p)}</button>`).join('');
  save.who.forEach((p,i)=>$('who-'+i).onclick=()=>{save.me=p;keep();rank()});
  $('wipe').textContent=wipeT?'정말 지울까요? 한 번 더 눌러요':'순위표 지우기';
 }
-$('rankBtn').onclick=()=>{tab=save.mode;wipeT=0;rank();$('rank').hidden=false;$('rankX').focus({preventScroll:true})};
-$('rankX').onclick=()=>{$('rank').hidden=true;menu()};
+$('up').onclick=upload;
+$('rankBtn').onclick=()=>{tab=save.mode;scope=DB?'all':'my';wipeT=0;rank();$('rank').hidden=false;$('rankX').focus({preventScroll:true})};
+$('rankX').onclick=()=>{unlisten();$('rank').hidden=true;menu()};
 $('roll').onclick=()=>{save.me=freshName();save.who=[save.me,...save.who].slice(0,6);keep();beep(784,.08);rank()};
 $('wipe').onclick=()=>{if(wipeT){save.board=[];wipeT=0;keep()}else wipeT=1;rank()};
 $('duelX').onclick=()=>{duel=null;try{history.replaceState(null,'',location.pathname+location.search)}catch{}menu()};
 $('send').onclick=send;$('link').onclick=()=>$('link').select();
-addEventListener('hashchange',()=>{if(S.on==='menu'||S.on==='over'){readDuel();$('rank').hidden=true;menu()}});
+addEventListener('hashchange',()=>{if(S.on==='menu'||S.on==='over'){readDuel();unlisten();$('rank').hidden=true;menu()}});
 
 function press(side){const b=$(side?'br':'bl');b.classList.add('dn');setTimeout(()=>b.classList.remove('dn'),90);act(side)}
 [['bl',0],['br',1]].forEach(([id,s])=>{$(id).onpointerdown=e=>{e.preventDefault();press(s)};$(id).onclick=e=>{if(e.detail===0)press(s)}});
