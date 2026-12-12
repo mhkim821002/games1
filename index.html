@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
-<title>폴짝 계단</title>
+<title>지후&amp;지환이의 계단 게임</title>
 <meta name="claude:search" content="어린이를 위한 계단 오르기 아케이드 게임. 왼쪽과 오른쪽 버튼으로 동물 친구를 다음 계단에 올려 보내고, 도토리를 모아 새 친구를 만난다. 숲, 노을 구름, 별밤, 우주로 배경이 바뀌는 그림책 같은 화면. 기기 안 순위표가 있고, 도전장 링크로 친구와 똑같은 계단에서 겨룬다. 무한 계단 오르기, 점프 게임, infinite stairs style climbing game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
@@ -16,7 +16,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px}
 h1,h2,p{margin:0;font-weight:400}
 #menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:clamp(16px,4vh,44px) 16px 16px;pointer-events:none}
 #menu>*{pointer-events:auto}
-h1{font-size:clamp(46px,11vh,84px);line-height:1;color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;text-align:center}
+h1{font-size:clamp(34px,min(8vh,12vw),68px);line-height:1.1;word-break:keep-all;text-wrap:balance;color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;text-align:center}
 .card{background:var(--paper);border-radius:26px;padding:14px;width:min(100%,520px);box-shadow:0 6px 0 var(--ink);border:3px solid var(--ink)}
 #pals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 #pals button{background:var(--soft);border-radius:16px;padding:4px 0 6px;font-size:14px;line-height:1.2}
@@ -76,7 +76,7 @@ header{display:grid;justify-items:center;gap:10px}
 #big{font-size:84px;line-height:1.05;color:var(--hot)}
 #note{margin:6px 0 14px;white-space:pre-line}
 .sub{width:100%;margin-top:8px;background:var(--soft);border-radius:14px}
-@media(max-height:560px){h1{font-size:38px}#hint{margin:4px 0}.go{min-height:46px;font-size:21px}#pals canvas{width:38px}.card{padding:8px}#big{font-size:54px}}
+@media(max-height:560px){h1{font-size:32px}#hint{margin:4px 0}.go{min-height:46px;font-size:21px}#pals canvas{width:38px}.card{padding:8px}#big{font-size:54px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <canvas id="cv" role="img" aria-label="동물 친구가 계단을 오르는 게임 화면"></canvas>
@@ -96,7 +96,7 @@ header{display:grid;justify-items:center;gap:10px}
 </div>
 
 <main id="menu">
- <header><h1>폴짝 계단</h1>
+ <header><h1>지후&amp;지환이의 계단 게임</h1>
  <button id="rankBtn"><svg viewBox="0 0 22 22"><path d="M5 2h12v7a6 6 0 0 1-12 0zM9 14h4v3h3v3H6v-3h3z" fill="#e79a12"/><path d="M5 4H2c0 4 1 6 4 6M17 4h3c0 4-1 6-4 6" fill="none" stroke="#e79a12" stroke-width="2"/></svg><span id="meName"></span><span>순위표</span></button></header>
  <div class="card">
   <div id="pals" role="group" aria-label="동물 친구 고르기"></div>
@@ -422,8 +422,8 @@ function pause(){if(S.on!=='play')return;S.on='pause';$('ot').textContent='잠�
 
 async function send(){
  const url=`${PAGE}#v1-${save.me.a}-${save.me.n}-${MODES.indexOf(mode())}-${S.n}-${S.seed.toString(36)}`;
- const text=`${nm(save.me)} 님이 폴짝 계단에서 ${S.n}칸을 올랐어요! 똑같은 계단에서 겨뤄 볼까요?`;
- if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{await navigator.share({title:'폴짝 계단 도전장',text,url});$('sent').textContent='도전장을 열었어요';return}catch(e){if(e.name==='AbortError')return}
+ const text=`${nm(save.me)} 님이 지후&지환이의 계단 게임에서 ${S.n}칸을 올랐어요! 똑같은 계단에서 겨뤄 볼까요?`;
+ if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{await navigator.share({title:'지후&지환이의 계단 게임 도전장',text,url});$('sent').textContent='도전장을 열었어요';return}catch(e){if(e.name==='AbortError')return}
  $('link').value=url;$('link').hidden=false;
  try{await navigator.clipboard.writeText(text+'\n'+url);$('sent').textContent='복사했어요. 친구에게 붙여 넣어 보내요'}
  catch{$('link').select();$('sent').textContent='위 주소를 길게 눌러 복사해요'}
