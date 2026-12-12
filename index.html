@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>폴짝 계단</title>
-<meta name="claude:search" content="어린이를 위한 계단 오르기 아케이드 게임. 왼쪽과 오른쪽 버튼으로 동물 친구를 다음 계단에 올려 보내고, 도토리를 모아 새 친구를 만난다. 숲, 노을 구름, 별밤, 우주로 배경이 바뀌는 그림책 같은 화면. 무한 계단 오르기, 점프 게임, infinite stairs style climbing game.">
+<meta name="claude:search" content="어린이를 위한 계단 오르기 아케이드 게임. 왼쪽과 오른쪽 버튼으로 동물 친구를 다음 계단에 올려 보내고, 도토리를 모아 새 친구를 만난다. 숲, 노을 구름, 별밤, 우주로 배경이 바뀌는 그림책 같은 화면. 기기 안 순위표가 있고, 도전장 링크로 친구와 똑같은 계단에서 겨룬다. 무한 계단 오르기, 점프 게임, infinite stairs style climbing game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <style>
@@ -50,6 +50,26 @@ h1{font-size:clamp(46px,11vh,84px);line-height:1;color:#fff;-webkit-text-stroke:
 #pad button+button{background:var(--hot);color:#fff}
 #pad button.dn{transform:translateY(6px);box-shadow:0 1px 0 var(--ink)}
 #pad svg{width:40px;height:40px;display:block;margin:0 auto 2px}
+header{display:grid;justify-items:center;gap:10px}
+#rankBtn{background:var(--paper);border:3px solid var(--ink);border-radius:99px;padding:4px 16px;display:flex;align-items:center;gap:8px}
+#rankBtn svg{width:22px;height:22px;flex:none}
+#duel{margin-top:8px;background:var(--sun);border-radius:14px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;line-height:1.25}
+#duel button{background:var(--paper);border-radius:12px;padding:4px 12px;flex:none}
+#rank{position:absolute;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:#2b214099}
+#rank .card{max-width:440px;padding:18px}
+#rank h2{font-size:30px;line-height:1.1;text-align:center}
+#list{list-style:none;margin:10px 0;padding:0;max-height:38vh;overflow:auto}
+#list li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;border-radius:12px}
+#list li.me{background:var(--sun)}
+#list small{display:block;font-size:13px;line-height:1.2;color:#5d5368}
+#list b{font-weight:400;font-size:21px}
+#list .none{display:block;text-align:center;padding:18px 8px}
+#who{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#who button{background:var(--soft);border-radius:12px;padding:4px 12px;font-size:15px}
+#who [aria-pressed=true]{background:var(--ink);color:#fff}
+#link{width:100%;font-size:16px;padding:10px;margin-top:8px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
+#sent{min-height:24px;margin-top:6px;font-size:15px}
+#send{background:var(--sun)}
 #over{position:absolute;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:#2b214066}
 #over .card{text-align:center;max-width:380px;padding:22px}
 #over h2{font-size:27px;line-height:1.2}
@@ -76,10 +96,12 @@ h1{font-size:clamp(46px,11vh,84px);line-height:1;color:#fff;-webkit-text-stroke:
 </div>
 
 <main id="menu">
- <h1>폴짝 계단</h1>
+ <header><h1>폴짝 계단</h1>
+ <button id="rankBtn"><svg viewBox="0 0 22 22"><path d="M5 2h12v7a6 6 0 0 1-12 0zM9 14h4v3h3v3H6v-3h3z" fill="#e79a12"/><path d="M5 4H2c0 4 1 6 4 6M17 4h3c0 4-1 6-4 6" fill="none" stroke="#e79a12" stroke-width="2"/></svg><span id="meName"></span><span>순위표</span></button></header>
  <div class="card">
   <div id="pals" role="group" aria-label="동물 친구 고르기"></div>
   <div class="seg" id="modes" role="group" aria-label="빠르기"></div>
+  <div id="duel" hidden><span id="duelT"></span><button id="duelX">그냥 놀기</button></div>
   <div class="seg" id="ctrls" role="group" aria-label="버튼 방식"></div>
   <p id="hint" role="status"></p>
   <button class="go" id="go">시작하기</button>
@@ -88,7 +110,18 @@ h1{font-size:clamp(46px,11vh,84px);line-height:1;color:#fff;-webkit-text-stroke:
 
 <div id="over" hidden><div class="card" role="dialog" aria-labelledby="ot">
  <h2 id="ot"></h2><div id="big"></div><p id="note"></p>
- <button class="go" id="again"></button><button class="sub" id="home">처음 화면으로</button>
+ <button class="go" id="again"></button><button class="sub" id="send">친구에게 도전장 보내기</button><button class="sub" id="home">처음 화면으로</button>
+ <input id="link" readonly hidden aria-label="도전장 링크"><p id="sent" role="status"></p>
+</div></div>
+
+<div id="rank" hidden><div class="card" role="dialog" aria-labelledby="rt">
+ <h2 id="rt">순위표</h2>
+ <div class="seg" id="tabs" role="group" aria-label="빠르기별 순위"></div>
+ <ol id="list"></ol>
+ <p>누가 놀 차례인가요?</p><div id="who" role="group" aria-label="이름 고르기"></div>
+ <button class="sub" id="roll">새 이름 뽑기</button>
+ <button class="go" id="rankX" style="margin-top:10px">닫기</button>
+ <button class="sub" id="wipe">순위표 지우기</button>
 </div></div>
 
 <script>
@@ -122,20 +155,48 @@ try{save={...save,...JSON.parse(localStorage.getItem('poljjak')||'{}')}}catch{}
 const keep=()=>{try{localStorage.setItem('poljjak',JSON.stringify(save))}catch{}};
 const pal=()=>PALS.find(p=>p.id===save.pal)||PALS[0], mode=()=>MODES.find(m=>m.id===save.mode)||MODES[1];
 
+// ---------- 이름과 순위 ----------
+// 도전장 링크가 번호로 이름을 전하므로, 순서를 바꾸지 말고 뒤에만 추가하기
+const ADJ=['용감한','씩씩한','반짝이는','졸린','배고픈','신나는','느긋한','재빠른','웃는','엉뚱한','포근한','똑똑한'];
+const ANI=['토끼','여우','판다','펭귄','공룡','수달','고래','다람쥐','거북이','부엉이','코알라','햄스터'];
+const PAGE=location.hostname.endsWith('.github.io')?location.origin+location.pathname:'https://mhkim821002.github.io/games1/';
+const pick=n=>Math.floor(Math.random()*n), nm=p=>ADJ[p.a]+' '+ANI[p.n], same=(p,q)=>p.a===q.a&&p.n===q.n;
+const okName=p=>p&&ADJ[p.a]&&ANI[p.n];
+let duel=null;
+function record(p,m,s,far){ // 이름·빠르기마다 가장 높은 기록 하나
+ if(!(s>0))return;
+ const o=save.board.find(b=>same(b,p)&&b.m===m&&!b.far===!far);
+ if(o)o.s=Math.max(o.s,s);else save.board.push({a:p.a,n:p.n,m,s,...(far?{far:1}:{})});
+ save.board.sort((x,y)=>y.s-x.s);
+ save.board=save.board.filter((b,i,l)=>l.slice(0,i).filter(q=>q.m===b.m).length<30);
+}
+const myBest=()=>save.board.find(b=>!b.far&&b.m===save.mode&&same(b,save.me))?.s||0;
+function freshName(){let p,k=0;do p={a:pick(ADJ.length),n:pick(ANI.length)};while(++k<50&&[...save.who,...save.board].some(q=>same(p,q)));return p}
+save.board=(Array.isArray(save.board)?save.board:[]).filter(b=>okName(b)&&b.s>0);
+save.who=(Array.isArray(save.who)?save.who:[]).filter(okName);
+if(!okName(save.me)){save.me=freshName();save.who.push(save.me);for(const m of MODES)record(save.me,m.id,save.best?.[m.id]||0);keep()}
+function readDuel(){ // #v1-이름-이름-빠르기-칸수-계단번호
+ const h=/^#v1-(\d{1,2})-(\d{1,2})-([0-2])-(\d{1,5})-([0-9a-z]{1,7})$/.exec(location.hash);if(!h)return;
+ const d={a:+h[1],n:+h[2],m:MODES[+h[3]].id,s:+h[4],seed:parseInt(h[5],36)>>>0};
+ if(!okName(d)||!d.s)return;
+ duel=d;save.mode=d.m;if(!save.board.some(b=>!b.far&&same(b,d)&&b.m===d.m&&b.s===d.s))record(d,d.m,d.s,1);keep();
+}
 // ---------- 게임 상태 ----------
 let S, P, cam, bits=[], overT, sayT, playMs=0;
 function newRun(){
  // st[i] = {x:가로칸, n:도토리, f:깃털}
- S={on:'menu',n:0,st:[{x:0}],run:3,dir:1,face:1,en:1,hp:mode().hearts,feather:0,got:0,end:0,why:''};
+ const seed=duel?duel.seed:Math.floor(Math.random()*2**32);
+ S={seed,rs:seed,duel,on:'menu',n:0,st:[{x:0}],run:3,dir:1,face:1,en:1,hp:mode().hearts,feather:0,got:0,end:0,why:''};
  grow();P={x:0,y:0,fx:0,fy:0,tx:0,ty:0,t:1};cam={x:0,y:0};bits=[];
 }
+function rand(){let t=S.rs=((S.rs??1)+0x6D2B79F5)>>>0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296} // 같은 번호면 같은 계단
 function grow(){
  while(S.st.length<S.n+30){
   const i=S.st.length;
-  if(S.run<=0){S.dir*=-1;const m=i<20?4:i<80?3.4:5;S.run=(i<20?2:1)+Math.floor(Math.random()*m)}
+  if(S.run<=0){S.dir*=-1;const m=i<20?4:i<80?3.4:5;S.run=(i<20?2:1)+Math.floor(rand()*m)}
   S.run--;
   const s={x:S.st[i-1].x+S.dir};
-  if(i>2){if(i%45===0)s.f=1;else if(Math.random()<.26)s.n=1}
+  if(i>2){if(i%45===0)s.f=1;else if(rand()<.26)s.n=1}
   S.st.push(s);
  }
 }
@@ -151,7 +212,8 @@ function act(side){ // side: 0 왼쪽 버튼, 1 오른쪽 버튼
   if(nx.n){nx.n=0;S.got++;save.nuts++;beep(880,.07);beep(1320,.12,.06);puff(nx.x,S.n,'#ffc93c')}
   else if(nx.f){nx.f=0;S.feather=1;beep(660,.1);beep(990,.18,.09);say('깃털이 한 번 지켜 줄 거예요')}
   else beep(330+(S.n%8)*28,.05);
-  if(S.n%STAGE===0){const w=Math.min(S.n/STAGE,3);say(S.n<=STAGE*3?WORLDS[w].name+' 도착!':S.n+'칸!');[523,659,784,1047].forEach((f,i)=>beep(f,.14,i*.09));puff(nx.x,S.n,'#fff')}
+  if(S.duel&&S.n===S.duel.s+1){say(nm(S.duel)+' 님을 앞질렀어요!');[659,784,988,1319].forEach((f,i)=>beep(f,.14,i*.08));puff(nx.x,S.n,'#f2503b')}
+  else if(S.n%STAGE===0){const w=Math.min(S.n/STAGE,3);say(S.n<=STAGE*3?WORLDS[w].name+' 도착!':S.n+'칸!');[523,659,784,1047].forEach((f,i)=>beep(f,.14,i*.09));puff(nx.x,S.n,'#fff')}
  }else if(S.feather||S.hp>1){
   if(S.feather){S.feather=0;say('깃털이 지켜 줬어요!')}else{S.hp--;say('괜찮아요, 다시!')}
   P.bump=1;P.bd=d;S.face=nx.x-cur.x;beep(200,.14);
@@ -162,7 +224,7 @@ function hop(x,y){P.fx=P.x;P.fy=P.y;P.tx=x;P.ty=y;P.t=0}
 function finish(why){
  S.on='over';S.why=why;S.end=0;
  [392,330,262].forEach((f,i)=>beep(f,.2,i*.14));
- const b=save.best[save.mode]||0;S.rec=S.n>b;if(S.rec)save.best[save.mode]=S.n;keep();
+ S.rec=S.n>myBest();record(save.me,save.mode,S.n);keep();
  clearTimeout(overT);overT=setTimeout(showOver,1500);
 }
 function puff(x,y,c){if(!calm.matches)for(let i=0;i<9;i++)bits.push({x,y:y+.6,vx:(Math.random()-.5)*4,vy:2+Math.random()*4,l:.6,c})}
@@ -276,6 +338,8 @@ function draw(){
  back();
  const lo=Math.max(0,Math.floor(cam.y)-12),hi=Math.min(S.st.length-1,Math.ceil(cam.y+H/(U*YK)));
  for(let i=hi;i>=lo;i--)stair(S.st[i],i);
+ if(S.duel&&S.st[S.duel.s]){const x=sx(S.st[S.duel.s].x)+U*.3,y=sy(S.duel.s);g.fillStyle=INK;g.fillRect(x,y-U*1.3,U*.07,U*1.3);
+  poly(g,[[x,y-U*1.3],[x-U*.62,y-U*1.08],[x,y-U*.84]],'#f2503b')}
  // 친구
  let x=P.x,y=P.y,rot=0,umb=false,zz=false,sq=1;const p=pal();
  if(P.t<1)y+=Math.sin(P.t*Math.PI)*.55;
@@ -329,21 +393,51 @@ function menu(){
   b.onclick=()=>{if(save.nuts<p.need){$('hint').textContent=`도토리를 ${p.need-save.nuts}개 더 모으면 ${p.name}${p.id==='dino'||p.id==='penguin'?'을':'를'} 만나요`;return}
    save.pal=p.id;keep();beep(660,.08);PALS.forEach(q=>$('p-'+q.id).setAttribute('aria-pressed',q===p))}});
  seg('modes',MODES,'mode');seg('ctrls',CTRLS,'ctrl');hint();
+ $('meName').textContent=nm(save.me);$('modes').hidden=!!duel;$('duel').hidden=!duel;
+ if(duel)$('duelT').textContent=`${nm(duel)} 님의 도전장! ${duel.s}칸을 넘어 보세요`;
+ $('go').textContent=duel?'도전 시작하기':'시작하기';
 }
 function seg(id,list,key){$(id).innerHTML=list.map(m=>`<button id="${key}-${m.id}" aria-pressed="${m.id===save[key]}">${m.name}</button>`).join('');
  list.forEach(m=>$(key+'-'+m.id).onclick=()=>{save[key]=m.id;keep();beep(520,.06);list.forEach(q=>$(key+'-'+q.id).setAttribute('aria-pressed',q===m));hint()})}
-function hint(){const b=save.best[save.mode];$('hint').textContent=mode().hint+(b?` (최고 ${b}칸)`:'')}
+function hint(){const b=myBest();$('hint').textContent=mode().hint+(b?` (내 최고 ${b}칸)`:'')}
 function play(){clearTimeout(overT);newRun();S.on='play';$('menu').hidden=true;$('over').hidden=true;$('hud').hidden=false;$('pad').hidden=false;pads();hud();
  say(save.ctrl==='turn'?'계단이 꺾이면 바꾸기!':'다음 계단이 있는 쪽을 눌러요');document.activeElement?.blur()}
 function showOver(){
  const next=PALS.find(p=>p.need>save.nuts-S.got&&p.need<=save.nuts);
- $('ot').textContent=S.rec&&S.n?'새 기록이에요!':S.why==='fall'?'우산 타고 살랑살랑':'쉬다가 잠들었어요';
+ const D=S.duel,gap=D?S.n-D.s:0;
+ $('ot').textContent=D?(gap>0?'도전 성공!':gap?'아깝다! 다시 해 봐요':'똑같이 올라갔어요!'):S.rec&&S.n?'새 기록이에요!':S.why==='fall'?'우산 타고 살랑살랑':'쉬다가 잠들었어요';
  $('big').textContent=S.n+'칸';$('big').hidden=false;
- $('note').textContent=`이번에 도토리 ${S.got}개를 주웠어요\n`+(next?`새 친구 ${next.name} 등장! 처음 화면에서 골라요`:`최고 기록 ${save.best[save.mode]||0}칸`)+(playMs>1200?'\n20분 넘게 놀았어요. 먼 곳을 보며 눈을 쉬어요':'');
- $('again').textContent='다시 오르기';$('again').onclick=play;$('over').hidden=false;$('pad').hidden=true;
+ $('note').textContent=(D?`${nm(D)} 님 ${D.s}칸${gap>0?`보다 ${gap}칸 더 높아요`:gap?`까지 ${-gap}칸 남았어요`:'과 같아요'}\n`:'')+`이번에 도토리 ${S.got}개를 주웠어요\n`+(next?`새 친구 ${next.name} 등장! 처음 화면에서 골라요`:`내 최고 기록 ${myBest()}칸`)+(playMs>1200?'\n20분 넘게 놀았어요. 먼 곳을 보며 눈을 쉬어요':'');
+ $('again').textContent='다시 오르기';$('again').onclick=play;$('send').hidden=!S.n;$('link').hidden=true;$('sent').textContent='';$('over').hidden=false;$('pad').hidden=true;
 }
-function pause(){if(S.on!=='play')return;S.on='pause';$('ot').textContent='잠깐 멈췄어요';$('big').hidden=true;$('note').textContent=`지금 ${S.n}칸이에요`;
+function pause(){if(S.on!=='play')return;S.on='pause';$('ot').textContent='잠깐 멈췄어요';$('big').hidden=true;$('send').hidden=$('link').hidden=true;$('sent').textContent='';$('note').textContent=`지금 ${S.n}칸이에요`;
  $('again').textContent='이어서 하기';$('again').onclick=()=>{S.on='play';$('over').hidden=true;document.activeElement?.blur()};$('over').hidden=false}
+
+async function send(){
+ const url=`${PAGE}#v1-${save.me.a}-${save.me.n}-${MODES.indexOf(mode())}-${S.n}-${S.seed.toString(36)}`;
+ const text=`${nm(save.me)} 님이 폴짝 계단에서 ${S.n}칸을 올랐어요! 똑같은 계단에서 겨뤄 볼까요?`;
+ if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{await navigator.share({title:'폴짝 계단 도전장',text,url});$('sent').textContent='도전장을 열었어요';return}catch(e){if(e.name==='AbortError')return}
+ $('link').value=url;$('link').hidden=false;
+ try{await navigator.clipboard.writeText(text+'\n'+url);$('sent').textContent='복사했어요. 친구에게 붙여 넣어 보내요'}
+ catch{$('link').select();$('sent').textContent='위 주소를 길게 눌러 복사해요'}
+}
+let tab,wipeT=0;
+function rank(){
+ $('tabs').innerHTML=MODES.map(m=>`<button id="tab-${m.id}" aria-pressed="${m.id===tab}">${m.name}</button>`).join('');
+ MODES.forEach(m=>$('tab-'+m.id).onclick=()=>{tab=m.id;rank()});
+ const l=save.board.filter(b=>b.m===tab).slice(0,10);
+ $('list').innerHTML=l.map(b=>`<li class="${!b.far&&same(b,save.me)?'me':''}"><span>${1+l.filter(q=>q.s>b.s).length}</span><span>${nm(b)}${b.far?'<small>도전장으로 받은 기록</small>':''}</span><b>${b.s}칸</b></li>`).join('')||'<li class="none">아직 기록이 없어요. 첫 번째가 되어 보세요!</li>';
+ $('who').innerHTML=save.who.map((p,i)=>`<button id="who-${i}" aria-pressed="${same(p,save.me)}">${nm(p)}</button>`).join('');
+ save.who.forEach((p,i)=>$('who-'+i).onclick=()=>{save.me=p;keep();rank()});
+ $('wipe').textContent=wipeT?'정말 지울까요? 한 번 더 눌러요':'순위표 지우기';
+}
+$('rankBtn').onclick=()=>{tab=save.mode;wipeT=0;rank();$('rank').hidden=false;$('rankX').focus({preventScroll:true})};
+$('rankX').onclick=()=>{$('rank').hidden=true;menu()};
+$('roll').onclick=()=>{save.me=freshName();save.who=[save.me,...save.who].slice(0,6);keep();beep(784,.08);rank()};
+$('wipe').onclick=()=>{if(wipeT){save.board=[];wipeT=0;keep()}else wipeT=1;rank()};
+$('duelX').onclick=()=>{duel=null;try{history.replaceState(null,'',location.pathname+location.search)}catch{}menu()};
+$('send').onclick=send;$('link').onclick=()=>$('link').select();
+addEventListener('hashchange',()=>{if(S.on==='menu'||S.on==='over'){readDuel();$('rank').hidden=true;menu()}});
 
 function press(side){const b=$(side?'br':'bl');b.classList.add('dn');setTimeout(()=>b.classList.remove('dn'),90);act(side)}
 [['bl',0],['br',1]].forEach(([id,s])=>{$(id).onpointerdown=e=>{e.preventDefault();press(s)};$(id).onclick=e=>{if(e.detail===0)press(s)}});
@@ -351,7 +445,7 @@ cv.onpointerdown=e=>{if(S.on==='play'){e.preventDefault();press(e.clientX>W/2?1:
 addEventListener('keydown',e=>{
  const s={ArrowLeft:0,ArrowRight:1,a:0,d:1}[e.key];
  if(s!==undefined&&S.on==='play'){e.preventDefault();if(!e.repeat)press(s)}
- else if(e.key==='Escape'){if(S.on==='pause')$('again').click();else pause()}});
+ else if(e.key==='Escape'){if(!$('rank').hidden)$('rankX').click();else if(S.on==='pause')$('again').click();else pause()}});
 addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 $('go').onclick=()=>{beep(784,.12);play()};$('home').onclick=()=>{keep();menu()};$('pause').onclick=pause;
@@ -359,8 +453,8 @@ $('snd').onclick=()=>{save.mute=!save.mute;keep();sndIcon();beep(660,.1)};
 const ro=new ResizeObserver(size);ro.observe(cv);
 
 function start(d){
- size();sndIcon();menu();
- if(d?.S&&['play','pause'].includes(d.S.on)){Object.assign(save,d.save);S=d.S;P={x:S.st[S.n].x,y:S.n,t:1};cam={x:P.x,y:P.y};$('menu').hidden=true;$('hud').hidden=false;pads();hud();S.on='play';pause()}
+ size();sndIcon();readDuel();menu();
+ if(d?.S&&['play','pause'].includes(d.S.on)){Object.assign(save,d.save);S=d.S;duel=S.duel||null;P={x:S.st[S.n].x,y:S.n,t:1};cam={x:P.x,y:P.y};$('menu').hidden=true;$('hud').hidden=false;pads();hud();S.on='play';pause()}
  requestAnimationFrame(tick);
 }
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,save}));
